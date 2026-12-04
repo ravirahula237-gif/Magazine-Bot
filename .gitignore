@@ -1,0 +1,37 @@
+# ---------------------------------------------------------------- environment / caches
+.venv/
+venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Claude Code local settings (machine-specific)
+.claude/settings.local.json
+
+# ---------------------------------------------------------------- training data: keep the folders, not the images
+# Each class folder keeps a .gitkeep so the structure is in the repo.
+# Rebuild magazine_data with: python downloaddataset.py MagBotData_extra.json magazine_data
+magazine_data/**
+!magazine_data/**/
+!magazine_data/**/.gitkeep
+
+data/**
+!data/**/
+!data/**/.gitkeep
+
+data_upright/**
+!data_upright/**/
+!data_upright/**/.gitkeep
+
+# training data for ann.py
+raw_regression_housing_1000.csv
+
+# ---------------------------------------------------------------- test data
+# test_mag_data/ and "predict files/" are committed, except:
+# the real test issue is 213 MB, over GitHub's 100 MB file limit (use Git LFS to keep it)
+test_mag_data/*.pdf
+
+# ---------------------------------------------------------------- outputs
+# pipeline output (dev stand-in for the storage bucket)
+Imagebucket/
+

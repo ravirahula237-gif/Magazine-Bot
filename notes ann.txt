@@ -1,0 +1,114 @@
+ANN================================
+Stopped after 190 epochs
+Best val loss   : 0.0171
+7/7 ━━━━━━━━━━━━━━━━━━━━ 0s 9ms/step 
+
+MAE  : 750,100 INR
+RMSE : 923,285 INR
+R2   : 0.8375
+
+DecisionTreeRegressor================================
+MAE  : 961,106 INR
+RMSE : 1,193,285 INR
+R2   : 0.7286
+Un scaled
+MAE  : 953,550 INR
+RMSE : 1,177,123 INR
+R2   : 0.7359
+
+RandomForestRegressor================================
+MAE  : 776,890 INR
+RMSE : 1,010,843 INR
+R2   : 0.8052
+
+
+
+
+
+(*, criterion: str = "squared_error", splitter: str = "best", max_depth: Any | None = None, min_samples_split: int = 2, min_samples_leaf: int = 1, min_weight_fraction_leaf: float = 0, max_features: Any | None = None, random_state: Any | None = None, max_leaf_nodes: Any | None = None, min_impurity_decrease: float = 0, ccp_alpha: float = 0, monotonic_cst: Any | None = None) -> DecisionTreeRegressor
+
+
+ere's each refinement as a small change. # CHANGED / # NEW marks what to edit, with 1–2 lines of context around it. Apply one at a time.
+
+1. ReduceLROnPlateau (step 16)
+
+early_stop = keras.callbacks.EarlyStopping(monitor='val_loss', patience=20, restore_best_weights=True)
+
+reduce_lr = keras.callbacks.ReduceLROnPlateau(monitor='val_loss', factor=0.5,   # NEW
+                                              patience=8, min_lr=1e-5, verbose=1)
+
+history = model.fit(
+    ...
+    callbacks=[early_stop, reduce_lr],     # CHANGED
+2. Huber loss (step 15)
+
+model.compile(
+    optimizer=keras.optimizers.Adam(learning_rate=0.001),
+    loss=keras.losses.Huber(delta=0.1),    # CHANGED (was 'mse')
+    metrics=['mae']
+)
+delta is where the loss switches from squared to linear error. y is scaled to -1..1, so try 0.1 or 0.2.
+⚠️ Val loss numbers are no longer comparable to MSE, so compare using R² and MAE.
+
+3. L2 regularisation (step 14)
+
+from tensorflow.keras import regularizers                          # NEW (top of file)
+
+    layers.Input(shape=(n_features,)),
+    layers.Dense(32, activation='relu',
+                 kernel_regularizer=regularizers.l2(0.001)),       # CHANGED
+    layers.Dropout(0.2),
+    layers.Dense(16, activation='relu',
+                 kernel_regularizer=regularizers.l2(0.001)),       # CHANGED
+    layers.Dropout(0.2),
+    layers.Dense(1)
+Try 0.001, then 0.0001. Too high makes the model underfit.
+
+4. Dropout rate (step 14)
+
+    layers.Dense(32, activation='relu'),
+    layers.Dropout(0.1),                   # CHANGED (try 0.1 or 0.3)
+    layers.Dense(16, activation='relu'),
+    layers.Dropout(0.1),                   # CHANGED
+5. Batch size (step 16)
+
+    epochs=300,
+    batch_size=16,                         # CHANGED (try 16 or 64)
+    callbacks=[early_stop],
+6. Learning rate (step 15)
+
+model.compile(
+    optimizer=keras.optimizers.Adam(learning_rate=0.0005),   # CHANGED (try 0.0005 / 0.002)
+7. Log of the price (step 13 and step 17: two places)
+Step 13: apply log before scaling:
+
+
+y_train_scaled = y_scaler.fit_transform(
+    np.log1p(y_train.to_numpy()).reshape(-1, 1)     # CHANGED: added np.log1p
+)
+y_test_scaled = y_scaler.transform(
+    np.log1p(y_test.to_numpy()).reshape(-1, 1)      # CHANGED
+)
+
+
+
+
+
+
+
+
+Extracted 1,356 original image URLs from all 15 data sets.
+Category	URLs
+cover	15
+article	995
+ads	334
+toc	12
+webs	0
+
+
+Class	Images	Train (≈80%)	Validation (≈20%)
+ads	43	~34	~9
+article	40	~32	~8
+cover	50	~40	~10
+toc	35	~28	~7
+Total	168	~134	~34
